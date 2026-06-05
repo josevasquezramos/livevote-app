@@ -1,25 +1,68 @@
 ---
-// src/pages/index.astro
+import "../styles/global.css";
 ---
 
 <html lang="es">
     <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        />
         <title>Live Vote</title>
     </head>
-    <body>
-        <div>
-            <h2>Red: <span id="count-red">0</span></h2>
-            <h2>Blue: <span id="count-blue">0</span></h2>
+    <body
+        class="bg-neutral-950 text-white h-[100dvh] w-screen flex flex-col m-0 overflow-hidden font-sans select-none"
+    >
+        <div class="flex-1 flex w-full relative">
+            <div
+                id="bar-red"
+                class="bg-red-600 h-full flex justify-center items-center transition-all duration-700 ease-out overflow-hidden"
+                style="width: 50%"
+            >
+                <span
+                    id="count-red"
+                    class="text-7xl md:text-9xl font-black text-white tracking-tighter"
+                    >0</span
+                >
+            </div>
+            <div
+                id="bar-blue"
+                class="bg-blue-600 h-full flex justify-center items-center transition-all duration-700 ease-out overflow-hidden"
+                style="width: 50%"
+            >
+                <span
+                    id="count-blue"
+                    class="text-7xl md:text-9xl font-black text-white tracking-tighter"
+                    >0</span
+                >
+            </div>
         </div>
 
-        <div>
-            <button id="btn-red">Red</button>
-            <button id="btn-blue">Blue</button>
-        </div>
+        <div
+            class="h-auto w-full p-6 md:p-12 flex flex-col items-center justify-center bg-neutral-950 border-t border-neutral-900"
+        >
+            <p
+                id="status-msg"
+                class="h-6 mb-4 text-neutral-500 font-medium uppercase tracking-widest text-xs md:text-sm text-center"
+            >
+            </p>
 
-        <p id="status-msg"></p>
+            <div class="flex w-full max-w-4xl gap-4 md:gap-8">
+                <button
+                    id="btn-red"
+                    class="flex-1 bg-red-600 hover:bg-red-500 active:bg-red-700 border border-red-500 text-white font-black text-2xl md:text-4xl py-8 md:py-12 rounded-xl transition-all active:scale-[0.96] uppercase tracking-widest cursor-pointer shadow-lg shadow-red-900/20 active:shadow-none"
+                >
+                    Red
+                </button>
+                <button
+                    id="btn-blue"
+                    class="flex-1 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 border border-blue-500 text-white font-black text-2xl md:text-4xl py-8 md:py-12 rounded-xl transition-all active:scale-[0.96] uppercase tracking-widest cursor-pointer shadow-lg shadow-blue-900/20 active:shadow-none"
+                >
+                    Blue
+                </button>
+            </div>
+        </div>
 
         <script>
             import Echo from "laravel-echo";
@@ -44,9 +87,28 @@
                 disableStats: true,
             });
 
+            function updateUI(red: number, blue: number) {
+                document.getElementById("count-red")!.innerText =
+                    red.toString();
+                document.getElementById("count-blue")!.innerText =
+                    blue.toString();
+
+                const total = Number(red) + Number(blue);
+                let redPct = 50;
+                let bluePct = 50;
+
+                if (total > 0) {
+                    redPct = (Number(red) / total) * 100;
+                    bluePct = (Number(blue) / total) * 100;
+                }
+
+                document.getElementById("bar-red")!.style.width = `${redPct}%`;
+                document.getElementById("bar-blue")!.style.width =
+                    `${bluePct}%`;
+            }
+
             echo.channel("live-votes").listen(".voted", (e: any) => {
-                document.getElementById("count-red")!.innerText = e.redCount;
-                document.getElementById("count-blue")!.innerText = e.blueCount;
+                updateUI(e.redCount, e.blueCount);
             });
 
             async function castVote(team: string) {
@@ -67,11 +129,14 @@
 
                     if (response.status === 429) {
                         statusMsg.innerText = data.message;
+                        setTimeout(() => {
+                            statusMsg.innerText = "";
+                        }, 3000);
                     } else if (response.ok) {
-                        statusMsg.innerText = "Vote registered!";
+                        statusMsg.innerText = "";
                     }
                 } catch (error) {
-                    statusMsg.innerText = "Connection error.";
+                    statusMsg.innerText = "Error connecting to server.";
                 }
             }
 
@@ -80,10 +145,7 @@
                     const response = await fetch(`${API_URL}/status`);
                     if (response.ok) {
                         const data = await response.json();
-                        document.getElementById("count-red")!.innerText =
-                            data.red;
-                        document.getElementById("count-blue")!.innerText =
-                            data.blue;
+                        updateUI(data.red, data.blue);
                     }
                 } catch (error) {
                     console.error("Error fetching initial counts:", error);

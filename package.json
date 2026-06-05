@@ -12,8 +12,10 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.0",
     "astro": "^6.4.4",
     "laravel-echo": "^2.3.7",
-    "pusher-js": "^8.5.0"
+    "pusher-js": "^8.5.0",
+    "tailwindcss": "^4.3.0"
   }
 }
