@@ -9,58 +9,191 @@ import "../styles/global.css";
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
         />
-        <title>Live Vote</title>
+        <title>Voto en Vivo</title>
+        <style>
+            :root {
+                --bg-base: #0a0a0a;
+                --border-subtle: #262626;
+                --panel-bg: #171717;
+            }
+
+            body {
+                background-color: var(--bg-base);
+                color: #ededed;
+            }
+
+            @keyframes pop {
+                0% {
+                    transform: scale(1);
+                }
+                50% {
+                    transform: scale(1.1);
+                }
+                100% {
+                    transform: scale(1);
+                }
+            }
+            .animate-pop {
+                animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            }
+
+            @keyframes pulse-ring {
+                0% {
+                    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4);
+                }
+                70% {
+                    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+                }
+                100% {
+                    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+                }
+            }
+            .indicator-dot {
+                animation: pulse-ring 2s infinite;
+            }
+
+            .saas-button {
+                cursor: pointer;
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                    0 4px 6px -1px rgba(0, 0, 0, 0.5);
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .saas-button:hover {
+                transform: translateY(-2px);
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                    0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            }
+            .saas-button:active {
+                box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+                transform: translateY(1px);
+            }
+
+            .toast-enter {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            .toast-exit {
+                opacity: 0;
+                transform: translateY(-1rem) scale(0.95);
+            }
+        </style>
     </head>
     <body
-        class="bg-neutral-950 text-white h-[100dvh] w-screen flex flex-col m-0 overflow-hidden font-sans select-none"
+        class="h-[100dvh] w-screen flex flex-col m-0 overflow-hidden font-sans select-none antialiased"
     >
-        <div class="flex-1 flex w-full relative">
-            <div
-                id="bar-red"
-                class="bg-red-600 h-full flex justify-center items-center transition-all duration-700 ease-out overflow-hidden"
-                style="width: 50%"
-            >
-                <span
-                    id="count-red"
-                    class="text-7xl md:text-9xl font-black text-white tracking-tighter"
-                    >0</span
-                >
-            </div>
-            <div
-                id="bar-blue"
-                class="bg-blue-600 h-full flex justify-center items-center transition-all duration-700 ease-out overflow-hidden"
-                style="width: 50%"
-            >
-                <span
-                    id="count-blue"
-                    class="text-7xl md:text-9xl font-black text-white tracking-tighter"
-                    >0</span
-                >
-            </div>
-        </div>
-
-        <div
-            class="h-auto w-full p-6 md:p-12 flex flex-col items-center justify-center bg-neutral-950 border-t border-neutral-900"
+        <header
+            class="h-16 border-b shrink-0 px-4 md:px-8"
+            style="border-color: var(--border-subtle);"
         >
-            <p
-                id="status-msg"
-                class="h-6 mb-4 text-neutral-500 font-medium uppercase tracking-widest text-xs md:text-sm text-center"
+            <div
+                class="max-w-5xl mx-auto w-full h-full flex items-center justify-between"
             >
-            </p>
+                <div
+                    class="flex items-center gap-2.5 px-4 py-2 rounded-lg shadow-sm"
+                    style="background-color: var(--panel-bg); border: 1px solid var(--border-subtle);"
+                >
+                    <div
+                        class="w-2.5 h-2.5 bg-green-500 rounded-full indicator-dot"
+                    >
+                    </div>
+                    <span
+                        class="text-sm font-medium text-neutral-300 font-mono tracking-tight"
+                    >
+                        <span id="online-count" class="text-white">0</span>
+                        <span class="text-neutral-400">en línea</span>
+                    </span>
+                </div>
 
-            <div class="flex w-full max-w-4xl gap-4 md:gap-8">
+                <div
+                    id="my-vote-msg"
+                    class="flex items-center gap-2.5 px-4 py-2 rounded-lg opacity-0 transition-opacity duration-300 shadow-sm"
+                    style="background-color: var(--panel-bg); border: 1px solid var(--border-subtle);"
+                    aria-live="polite"
+                >
+                    <span
+                        class="text-sm font-medium text-neutral-400 font-mono tracking-tight"
+                        >Tu voto:</span
+                    >
+                    <span id="my-vote-team" class="text-sm font-bold capitalize"
+                    ></span>
+                </div>
+            </div>
+        </header>
+
+        <main
+            class="flex-1 flex flex-col justify-center w-full px-4 md:px-8 relative z-0"
+        >
+            <div
+                class="max-w-5xl mx-auto w-full h-[50vh] md:h-[60vh] rounded-3xl overflow-hidden flex shadow-2xl relative"
+                style="border: 1px solid var(--border-subtle);"
+            >
+                <div
+                    id="bar-red"
+                    class="bg-red-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
+                    style="width: 50%"
+                >
+                    <span
+                        id="count-red"
+                        class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
+                        >0</span
+                    >
+                </div>
+
+                <div
+                    id="bar-blue"
+                    class="bg-blue-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
+                    style="width: 50%"
+                >
+                    <span
+                        id="count-blue"
+                        class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
+                        >0</span
+                    >
+                </div>
+
+                <div
+                    class="absolute inset-0 border border-white/10 rounded-3xl pointer-events-none"
+                >
+                </div>
+            </div>
+        </main>
+
+        <footer class="shrink-0 z-10 px-4 md:px-8 py-6 md:py-8">
+            <div class="max-w-5xl mx-auto w-full flex gap-4 md:gap-6">
                 <button
                     id="btn-red"
-                    class="flex-1 bg-red-600 hover:bg-red-500 active:bg-red-700 border border-red-500 text-white font-black text-2xl md:text-4xl py-8 md:py-12 rounded-xl transition-all active:scale-[0.96] uppercase tracking-widest cursor-pointer shadow-lg shadow-red-900/20 active:shadow-none"
+                    class="saas-button flex-1 bg-red-600 text-white font-bold text-xl md:text-2xl py-5 md:py-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] hover:bg-red-500"
                 >
-                    Red
+                    Rojo
                 </button>
                 <button
                     id="btn-blue"
-                    class="flex-1 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 border border-blue-500 text-white font-black text-2xl md:text-4xl py-8 md:py-12 rounded-xl transition-all active:scale-[0.96] uppercase tracking-widest cursor-pointer shadow-lg shadow-blue-900/20 active:shadow-none"
+                    class="saas-button flex-1 bg-blue-600 text-white font-bold text-xl md:text-2xl py-5 md:py-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] hover:bg-blue-500"
                 >
-                    Blue
+                    Azul
                 </button>
+            </div>
+        </footer>
+
+        <div
+            id="toast"
+            class="fixed bottom-36 left-0 right-0 flex justify-center pointer-events-none z-50 toast-exit transition-all duration-300 px-4"
+            aria-live="assertive"
+        >
+            <div
+                class="inline-flex items-center gap-3 px-4 py-3 rounded-lg shadow-2xl"
+                style="background-color: var(--panel-bg); border: 1px solid var(--border-subtle);"
+            >
+                <div
+                    id="toast-indicator"
+                    class="w-2.5 h-2.5 rounded-full bg-neutral-400 shrink-0"
+                >
+                </div>
+                <span
+                    id="toast-text"
+                    class="text-sm font-medium text-neutral-200"></span>
             </div>
         </div>
 
@@ -85,13 +218,90 @@ import "../styles/global.css";
                 wsPort: import.meta.env.PUBLIC_REVERB_PORT,
                 forceTLS: import.meta.env.PUBLIC_REVERB_SCHEME === "https",
                 disableStats: true,
+                authEndpoint: `${API_URL}/broadcasting/auth`,
+                auth: {
+                    headers: {
+                        "X-Guest-Id": guestId,
+                    },
+                },
             });
 
+            let currentRed = 0;
+            let currentBlue = 0;
+            let toastTimeout: ReturnType<typeof setTimeout>;
+
+            function showToast(
+                message: string,
+                type: "success" | "error" | "info" = "info",
+            ) {
+                const toast = document.getElementById("toast")!;
+                const toastText = document.getElementById("toast-text")!;
+                const toastIndicator =
+                    document.getElementById("toast-indicator")!;
+
+                toastText.innerText = message;
+
+                if (type === "success")
+                    toastIndicator.className =
+                        "w-2.5 h-2.5 rounded-full bg-green-500 shrink-0";
+                else if (type === "error")
+                    toastIndicator.className =
+                        "w-2.5 h-2.5 rounded-full bg-red-500 shrink-0";
+                else
+                    toastIndicator.className =
+                        "w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0";
+
+                toast.classList.remove("toast-exit");
+                toast.classList.add("toast-enter");
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove("toast-enter");
+                    toast.classList.add("toast-exit");
+                }, 3000);
+            }
+
+            function updateMyVoteDisplay(team: string | null) {
+                const container = document.getElementById("my-vote-msg")!;
+                const span = document.getElementById("my-vote-team")!;
+
+                if (!team) return;
+
+                container.classList.remove("opacity-0");
+
+                if (team === "red") {
+                    span.innerText = "Rojo";
+                    span.className =
+                        "text-sm font-bold capitalize text-red-500";
+                } else if (team === "blue") {
+                    span.innerText = "Azul";
+                    span.className =
+                        "text-sm font-bold capitalize text-blue-500";
+                }
+            }
+
             function updateUI(red: number, blue: number) {
-                document.getElementById("count-red")!.innerText =
-                    red.toString();
-                document.getElementById("count-blue")!.innerText =
-                    blue.toString();
+                const redEl = document.getElementById("count-red")!;
+                const blueEl = document.getElementById("count-blue")!;
+                const barRed = document.getElementById("bar-red")!;
+                const barBlue = document.getElementById("bar-blue")!;
+
+                if (red > currentRed) {
+                    redEl.classList.remove("animate-pop");
+                    void redEl.offsetWidth;
+                    redEl.classList.add("animate-pop");
+                }
+
+                if (blue > currentBlue) {
+                    blueEl.classList.remove("animate-pop");
+                    void blueEl.offsetWidth;
+                    blueEl.classList.add("animate-pop");
+                }
+
+                currentRed = red;
+                currentBlue = blue;
+                redEl.innerText = red.toString();
+                blueEl.innerText = blue.toString();
 
                 const total = Number(red) + Number(blue);
                 let redPct = 50;
@@ -102,18 +312,37 @@ import "../styles/global.css";
                     bluePct = (Number(blue) / total) * 100;
                 }
 
-                document.getElementById("bar-red")!.style.width = `${redPct}%`;
-                document.getElementById("bar-blue")!.style.width =
-                    `${bluePct}%`;
+                barRed.style.width = `${redPct}%`;
+                barBlue.style.width = `${bluePct}%`;
+
+                redEl.style.opacity = redPct < 5 && total > 0 ? "0" : "1";
+                blueEl.style.opacity = bluePct < 5 && total > 0 ? "0" : "1";
             }
 
-            echo.channel("live-votes").listen(".voted", (e: any) => {
-                updateUI(e.redCount, e.blueCount);
-            });
+            let onlineUsers = 0;
+            const onlineCounter = document.getElementById("online-count")!;
+
+            updateMyVoteDisplay(localStorage.getItem("live_my_vote"));
+
+            echo.join("presence-live-votes")
+                .here((users: any[]) => {
+                    onlineUsers = users.length;
+                    onlineCounter.innerText = onlineUsers.toString();
+                })
+                .joining(() => {
+                    onlineUsers++;
+                    onlineCounter.innerText = onlineUsers.toString();
+                })
+                .leaving(() => {
+                    onlineUsers--;
+                    onlineCounter.innerText = onlineUsers.toString();
+                })
+                .listen(".voted", (e: any) => {
+                    updateUI(e.redCount, e.blueCount);
+                });
 
             async function castVote(team: string) {
-                const statusMsg = document.getElementById("status-msg")!;
-                statusMsg.innerText = "Sending...";
+                if (navigator.vibrate) navigator.vibrate(15);
 
                 try {
                     const response = await fetch(`${API_URL}/vote`, {
@@ -125,18 +354,24 @@ import "../styles/global.css";
                         body: JSON.stringify({ guest_id: guestId, team: team }),
                     });
 
-                    const data = await response.json();
-
                     if (response.status === 429) {
-                        statusMsg.innerText = data.message;
-                        setTimeout(() => {
-                            statusMsg.innerText = "";
-                        }, 3000);
+                        showToast(
+                            "Espera 5 segundos para cambiar tu voto.",
+                            "error",
+                        );
                     } else if (response.ok) {
-                        statusMsg.innerText = "";
+                        if (navigator.vibrate) navigator.vibrate(50);
+                        showToast("Voto registrado correctamente.", "success");
+                        localStorage.setItem("live_my_vote", team);
+                        updateMyVoteDisplay(team);
+                    } else {
+                        showToast(
+                            "Ocurrió un error al procesar el voto.",
+                            "error",
+                        );
                     }
                 } catch (error) {
-                    statusMsg.innerText = "Error connecting to server.";
+                    showToast("Revisa tu conexión a internet.", "error");
                 }
             }
 
@@ -148,7 +383,7 @@ import "../styles/global.css";
                         updateUI(data.red, data.blue);
                     }
                 } catch (error) {
-                    console.error("Error fetching initial counts:", error);
+                    showToast("No se pudo conectar con el servidor.", "error");
                 }
             }
 
