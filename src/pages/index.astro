@@ -1,5 +1,9 @@
 ---
 import "../styles/global.css";
+import Header from "../components/Header.astro";
+import VoteArena from "../components/VoteArena.astro";
+import VoteControls from "../components/VoteControls.astro";
+import DocsModal from "../components/DocsModal.astro";
 ---
 
 <html lang="es">
@@ -10,7 +14,7 @@ import "../styles/global.css";
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
         />
         <title>Voto en Vivo</title>
-        <style>
+        <style is:global>
             :root {
                 --bg-base: #0a0a0a;
                 --border-subtle: #262626;
@@ -80,102 +84,14 @@ import "../styles/global.css";
             }
         </style>
     </head>
+
     <body
         class="h-[100dvh] w-screen flex flex-col m-0 overflow-hidden font-sans select-none antialiased"
     >
-        <header
-            class="h-16 border-b shrink-0 px-4 md:px-8"
-            style="border-color: var(--border-subtle);"
-        >
-            <div
-                class="max-w-5xl mx-auto w-full h-full flex items-center justify-between"
-            >
-                <div
-                    class="flex items-center gap-2.5 px-4 py-2 rounded-lg shadow-sm"
-                    style="background-color: var(--panel-bg); border: 1px solid var(--border-subtle);"
-                >
-                    <div
-                        class="w-2.5 h-2.5 bg-green-500 rounded-full indicator-dot"
-                    >
-                    </div>
-                    <span
-                        class="text-sm font-medium text-neutral-300 font-mono tracking-tight"
-                    >
-                        <span id="online-count" class="text-white">0</span>
-                        <span class="text-neutral-400">en línea</span>
-                    </span>
-                </div>
-
-                <div
-                    id="my-vote-msg"
-                    class="flex items-center gap-2.5 px-4 py-2 rounded-lg opacity-0 transition-opacity duration-300 shadow-sm"
-                    style="background-color: var(--panel-bg); border: 1px solid var(--border-subtle);"
-                    aria-live="polite"
-                >
-                    <span
-                        class="text-sm font-medium text-neutral-400 font-mono tracking-tight"
-                        >Tu voto:</span
-                    >
-                    <span id="my-vote-team" class="text-sm font-bold capitalize"
-                    ></span>
-                </div>
-            </div>
-        </header>
-
-        <main
-            class="flex-1 flex flex-col justify-center w-full px-4 md:px-8 relative z-0"
-        >
-            <div
-                class="max-w-5xl mx-auto w-full h-[50vh] md:h-[60vh] rounded-3xl overflow-hidden flex shadow-2xl relative"
-                style="border: 1px solid var(--border-subtle);"
-            >
-                <div
-                    id="bar-red"
-                    class="bg-red-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
-                    style="width: 50%"
-                >
-                    <span
-                        id="count-red"
-                        class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
-                        >0</span
-                    >
-                </div>
-
-                <div
-                    id="bar-blue"
-                    class="bg-blue-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
-                    style="width: 50%"
-                >
-                    <span
-                        id="count-blue"
-                        class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
-                        >0</span
-                    >
-                </div>
-
-                <div
-                    class="absolute inset-0 border border-white/10 rounded-3xl pointer-events-none"
-                >
-                </div>
-            </div>
-        </main>
-
-        <footer class="shrink-0 z-10 px-4 md:px-8 py-6 md:py-8">
-            <div class="max-w-5xl mx-auto w-full flex gap-4 md:gap-6">
-                <button
-                    id="btn-red"
-                    class="saas-button flex-1 bg-red-600 text-white font-bold text-xl md:text-2xl py-5 md:py-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] hover:bg-red-500"
-                >
-                    Rojo
-                </button>
-                <button
-                    id="btn-blue"
-                    class="saas-button flex-1 bg-blue-600 text-white font-bold text-xl md:text-2xl py-5 md:py-6 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] hover:bg-blue-500"
-                >
-                    Azul
-                </button>
-            </div>
-        </footer>
+        <Header />
+        <VoteArena />
+        <VoteControls />
+        <DocsModal />
 
         <div
             id="toast"
@@ -200,6 +116,44 @@ import "../styles/global.css";
         <script>
             import Echo from "laravel-echo";
             import Pusher from "pusher-js";
+
+            const docsModal = document.getElementById(
+                "docs-modal",
+            ) as HTMLDialogElement;
+            const btnDocs = document.getElementById("btn-docs");
+            const closeDocs = document.getElementById("close-docs");
+
+            btnDocs?.addEventListener("click", () => docsModal?.showModal());
+
+            function closeDocsModal() {
+                if (!docsModal) return;
+
+                docsModal.classList.add("modal-closing");
+
+                docsModal.addEventListener(
+                    "animationend",
+                    function handler() {
+                        docsModal.classList.remove("modal-closing");
+                        docsModal.close();
+                        docsModal.removeEventListener("animationend", handler);
+                    },
+                    { once: true },
+                );
+            }
+
+            closeDocs?.addEventListener("click", closeDocsModal);
+
+            docsModal?.addEventListener("click", (e) => {
+                const dialogDimensions = docsModal.getBoundingClientRect();
+                if (
+                    e.clientX < dialogDimensions.left ||
+                    e.clientX > dialogDimensions.right ||
+                    e.clientY < dialogDimensions.top ||
+                    e.clientY > dialogDimensions.bottom
+                ) {
+                    closeDocsModal();
+                }
+            });
 
             const API_URL = import.meta.env.PUBLIC_API_URL;
 

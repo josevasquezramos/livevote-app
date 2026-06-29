@@ -1,0 +1,37 @@
+<main
+    class="flex-1 flex flex-col justify-center w-full px-4 md:px-8 relative z-0"
+>
+    <div
+        class="max-w-5xl mx-auto w-full h-[50vh] md:h-[60vh] rounded-3xl overflow-hidden flex shadow-2xl relative"
+        style="border: 1px solid var(--border-subtle);"
+    >
+        <div
+            id="bar-red"
+            class="bg-red-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
+            style="width: 50%"
+        >
+            <span
+                id="count-red"
+                class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
+                >0</span
+            >
+        </div>
+
+        <div
+            id="bar-blue"
+            class="bg-blue-600 h-full flex flex-col justify-center items-center transition-all duration-700 ease-out"
+            style="width: 50%"
+        >
+            <span
+                id="count-blue"
+                class="text-7xl md:text-[10rem] font-black text-white tracking-tighter transition-opacity duration-300 drop-shadow-md tabular-nums"
+                >0</span
+            >
+        </div>
+
+        <div
+            class="absolute inset-0 border border-white/10 rounded-3xl pointer-events-none"
+        >
+        </div>
+    </div>
+</main>
